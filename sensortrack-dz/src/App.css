@@ -1,0 +1,2040 @@
+/* import React, { useState, useEffect } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { AlertTriangle, Thermometer, Droplets, MapPin, Bell, Settings, History, Plus, Edit2, Trash2, Home, Download, Search, X, Save, CheckCircle, Activity, Building2, Cpu, Package, Database, Moon, Sun } from 'lucide-react';
+
+const generateInitialData = () => {
+  const wilayas = ['Alger', 'Oran', 'Constantine', 'Blida', 'Annaba', 'Sétif', 'Tlemcen', 'Béjaïa', 'Batna', 'Tizi Ouzou', 'Béchar', 'Djelfa'];
+  const aliments = ['Produits laitiers', 'Viandes', 'Poissons', 'Fruits & Légumes', 'Surgelés', 'Pâtisserie', 'Charcuterie', 'Fromages'];
+
+  const entreprises = [];
+  for (let i = 1; i <= 12; i++) {
+    const capteurs = [];
+    const numCapteurs = 3 + Math.floor(Math.random() * 5);
+
+    for (let j = 1; j <= numCapteurs; j++) {
+      const aliment = aliments[Math.floor(Math.random() * aliments.length)];
+      let temp, seuilTempMin, seuilTempMax;
+
+      switch (aliment) {
+        case 'Surgelés':
+          seuilTempMin = -25; seuilTempMax = -18;
+          temp = -22 + Math.random() * 4;
+          break;
+        case 'Poissons':
+          seuilTempMin = -2; seuilTempMax = 2;
+          temp = -1 + Math.random() * 3;
+          break;
+        case 'Viandes':
+        case 'Charcuterie':
+          seuilTempMin = 0; seuilTempMax = 4;
+          temp = 1 + Math.random() * 3;
+          break;
+        default:
+          seuilTempMin = 2; seuilTempMax = 8;
+          temp = 3 + Math.random() * 4;
+      }
+
+      const hum = 45 + Math.random() * 20;
+
+      capteurs.push({
+        id: `C${i}-${j}`,
+        nom: `Capteur ${j}`,
+        zone: ['Zone Froide', 'Chambre Froide A', 'Chambre Froide B', 'Congélateur', 'Vitrine'][Math.floor(Math.random() * 5)],
+        temperature: parseFloat(temp.toFixed(1)),
+        humidite: parseFloat(hum.toFixed(1)),
+        aliment,
+        seuilTempMin,
+        seuilTempMax,
+        seuilHumMin: 40,
+        seuilHumMax: 70,
+        actif: Math.random() > 0.1,
+        derniereMAJ: new Date(),
+        batterie: 50 + Math.floor(Math.random() * 50),
+        historique: []
+      });
+    }
+
+    entreprises.push({
+      id: `E${i}`,
+      nom: `POS ${wilayas[i - 1]}`,
+      wilaya: wilayas[i - 1],
+      adresse: `${10 + i} Rue de la Liberté, ${wilayas[i - 1]}`,
+      telephone: `0${5 + Math.floor(Math.random() * 3)}${Math.floor(10000000 + Math.random() * 90000000)}`,
+      email: `pos.${wilayas[i - 1].toLowerCase().replace(' ', '')}@foodtrack.dz`,
+      responsable: `Responsable ${i}`,
+      capteurs,
+      actif: Math.random() > 0.05,
+      derniereConnexion: new Date()
+    });
+  }
+
+  return entreprises;
+};
+
+const generateHistoricalAlerts = () => {
+  const types = ['Température élevée', 'Température basse', 'Humidité élevée', 'Humidité basse', 'Batterie faible', 'Capteur hors ligne'];
+  const severites = ['Critique', 'Élevée', 'Moyenne', 'Faible'];
+  const alerts = [];
+
+  for (let i = 0; i < 100; i++) {
+    const date = new Date();
+    date.setHours(date.getHours() - Math.floor(Math.random() * 168));
+
+    const type = types[Math.floor(Math.random() * types.length)];
+
+    const historiqueValeurs = [];
+    for (let j = 0; j < 20; j++) {
+      const timeOffset = new Date(date);
+      timeOffset.setMinutes(timeOffset.getMinutes() - (20 - j) * 5);
+      historiqueValeurs.push({
+        time: timeOffset.toLocaleTimeString('fr-DZ', { hour: '2-digit', minute: '2-digit' }),
+        valeur: parseFloat((Math.random() * 15 - 5).toFixed(1)),
+        seuil: parseFloat((Math.random() * 10).toFixed(1))
+      });
+    }
+
+    alerts.push({
+      id: `A${i + 1}`,
+      entreprise: `POS ${['Alger', 'Oran', 'Constantine', 'Blida', 'Annaba', 'Sétif'][Math.floor(Math.random() * 6)]}`,
+      capteur: `Capteur ${Math.floor(Math.random() * 5) + 1}`,
+      zone: ['Zone Froide', 'Chambre Froide A', 'Congélateur'][Math.floor(Math.random() * 3)],
+      type,
+      severite: severites[Math.floor(Math.random() * severites.length)],
+      valeur: type.includes('Température') ? (Math.random() * 15 - 5).toFixed(1) : (Math.random() * 100).toFixed(1),
+      seuil: type.includes('Température') ? (Math.random() * 10).toFixed(1) : (Math.random() * 80).toFixed(1),
+      aliment: ['Produits laitiers', 'Viandes', 'Poissons', 'Surgelés'][Math.floor(Math.random() * 4)],
+      date,
+      resolu: Math.random() > 0.25,
+      resolutionDate: Math.random() > 0.25 ? new Date(date.getTime() + Math.random() * 3600000) : null,
+      commentaire: '',
+      actionPrise: '',
+      historiqueValeurs
+    });
+  }
+
+  return alerts.sort((a, b) => b.date - a.date);
+};
+
+const alimentsData = [
+  { id: 1, nom: 'Produits laitiers', seuilTempMin: 2, seuilTempMax: 8, seuilHumMin: 40, seuilHumMax: 70, color: 'bg-blue-500', icon: '🥛' },
+  { id: 2, nom: 'Viandes', seuilTempMin: 0, seuilTempMax: 4, seuilHumMin: 40, seuilHumMax: 60, color: 'bg-red-500', icon: '🥩' },
+  { id: 3, nom: 'Poissons', seuilTempMin: -2, seuilTempMax: 2, seuilHumMin: 50, seuilHumMax: 70, color: 'bg-cyan-500', icon: '🐟' },
+  { id: 4, nom: 'Fruits & Légumes', seuilTempMin: 4, seuilTempMax: 10, seuilHumMin: 60, seuilHumMax: 80, color: 'bg-green-500', icon: '🥬' },
+  { id: 5, nom: 'Surgelés', seuilTempMin: -25, seuilTempMax: -18, seuilHumMin: 40, seuilHumMax: 60, color: 'bg-indigo-500', icon: '❄️' },
+  { id: 6, nom: 'Pâtisserie', seuilTempMin: 2, seuilTempMax: 6, seuilHumMin: 50, seuilHumMax: 65, color: 'bg-yellow-500', icon: '🍰' },
+  { id: 7, nom: 'Charcuterie', seuilTempMin: 0, seuilTempMax: 4, seuilHumMin: 45, seuilHumMax: 65, color: 'bg-pink-500', icon: '🍖' },
+  { id: 8, nom: 'Fromages', seuilTempMin: 2, seuilTempMax: 8, seuilHumMin: 50, seuilHumMax: 75, color: 'bg-orange-500', icon: '🧀' }
+];
+
+const App = () => {
+  const [page, setPage] = useState('dashboard');
+  const [entreprises, setEntreprises] = useState(generateInitialData());
+  const [aliments, setAliments] = useState(alimentsData);
+  const [alertesActives, setAlertesActives] = useState([]);
+  const [historiqueAlertes, setHistoriqueAlertes] = useState(generateHistoricalAlerts());
+  const [selectedEntreprise, setSelectedEntreprise] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterSeverite, setFilterSeverite] = useState('Tous');
+  const [filterType, setFilterType] = useState('Tous');
+  const [dateDebut, setDateDebut] = useState('');
+  const [dateFin, setDateFin] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('');
+  const [selectedAlerte, setSelectedAlerte] = useState(null);
+  const [formData, setFormData] = useState({});
+  const [adminTab, setAdminTab] = useState('entreprises');
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const newEntreprises = entreprises.map(ent => ({
+        ...ent,
+        derniereConnexion: new Date(),
+        capteurs: ent.capteurs.map(cap => {
+          if (!cap.actif) return cap;
+
+          const variation = 0.3;
+          const newTemp = cap.temperature + (Math.random() - 0.5) * variation;
+          const newHum = cap.humidite + (Math.random() - 0.5) * 2;
+
+          const historiqueEntry = {
+            timestamp: new Date(),
+            temperature: parseFloat(newTemp.toFixed(1)),
+            humidite: parseFloat(newHum.toFixed(1))
+          };
+
+          const newHistorique = [...(cap.historique || []), historiqueEntry].slice(-50);
+
+          const tempAlert = newTemp < cap.seuilTempMin || newTemp > cap.seuilTempMax;
+          const humAlert = newHum < cap.seuilHumMin || newHum > cap.seuilHumMax;
+          const batterieAlert = cap.batterie < 20;
+
+          if (tempAlert || humAlert || batterieAlert) {
+            const typeAlerte = batterieAlert ? 'Batterie faible' :
+              tempAlert ? (newTemp < cap.seuilTempMin ? 'Température basse' : 'Température élevée') :
+                (newHum < cap.seuilHumMin ? 'Humidité basse' : 'Humidité élevée');
+
+            const severite = batterieAlert ? 'Moyenne' :
+              Math.abs(newTemp - cap.seuilTempMax) > 2 || Math.abs(newTemp - cap.seuilTempMin) > 2 ? 'Critique' :
+                Math.abs(newTemp - cap.seuilTempMax) > 1 || Math.abs(newTemp - cap.seuilTempMin) > 1 ? 'Élevée' : 'Moyenne';
+
+            const historiqueValeurs = [];
+            for (let j = 0; j < 20; j++) {
+              const timeOffset = new Date();
+              timeOffset.setMinutes(timeOffset.getMinutes() - (20 - j) * 5);
+              historiqueValeurs.push({
+                time: timeOffset.toLocaleTimeString('fr-DZ', { hour: '2-digit', minute: '2-digit' }),
+                valeur: parseFloat((newTemp + (Math.random() - 0.5) * 2).toFixed(1)),
+                seuil: tempAlert ? (newTemp < cap.seuilTempMin ? cap.seuilTempMin : cap.seuilTempMax) : cap.seuilHumMax
+              });
+            }
+
+            const alerte = {
+              id: `A${Date.now()}-${cap.id}`,
+              entreprise: ent.nom,
+              capteur: cap.nom,
+              zone: cap.zone,
+              type: typeAlerte,
+              severite,
+              valeur: batterieAlert ? cap.batterie.toFixed(0) : (tempAlert ? newTemp.toFixed(1) : newHum.toFixed(1)),
+              seuil: batterieAlert ? '20' : (tempAlert ?
+                (newTemp < cap.seuilTempMin ? cap.seuilTempMin : cap.seuilTempMax) :
+                (newHum < cap.seuilHumMin ? cap.seuilHumMin : cap.seuilHumMax)),
+              aliment: cap.aliment,
+              date: new Date(),
+              resolu: false,
+              resolutionDate: null,
+              commentaire: '',
+              actionPrise: '',
+              historiqueValeurs
+            };
+
+            setAlertesActives(prev => {
+              const exists = prev.find(a =>
+                a.capteur === cap.nom &&
+                a.entreprise === ent.nom &&
+                a.type === typeAlerte &&
+                !a.resolu
+              );
+              if (!exists) {
+                setHistoriqueAlertes(h => [alerte, ...h]);
+                return [alerte, ...prev];
+              }
+              return prev;
+            });
+          }
+
+          return {
+            ...cap,
+            temperature: parseFloat(newTemp.toFixed(1)),
+            humidite: parseFloat(newHum.toFixed(1)),
+            derniereMAJ: new Date(),
+            batterie: Math.max(0, cap.batterie - (Math.random() * 0.01)),
+            historique: newHistorique
+          };
+        })
+      }));
+
+      setEntreprises(newEntreprises);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [entreprises]);
+
+  const generateChartData = (capteur) => {
+    if (capteur.historique && capteur.historique.length > 0) {
+      return capteur.historique.slice(-12).map(h => ({
+        time: new Date(h.timestamp).toLocaleTimeString('fr-DZ', { hour: '2-digit', minute: '2-digit' }),
+        température: parseFloat(h.temperature),
+        humidité: parseFloat(h.humidite),
+        seuilTempMax: capteur.seuilTempMax,
+        seuilTempMin: capteur.seuilTempMin
+      }));
+    }
+
+    const data = [];
+    for (let i = 11; i >= 0; i--) {
+      const time = new Date();
+      time.setMinutes(time.getMinutes() - i * 5);
+      data.push({
+        time: time.toLocaleTimeString('fr-DZ', { hour: '2-digit', minute: '2-digit' }),
+        température: parseFloat((capteur.temperature + (Math.random() - 0.5) * 2).toFixed(1)),
+        humidité: parseFloat((capteur.humidite + (Math.random() - 0.5) * 5).toFixed(1)),
+        seuilTempMax: capteur.seuilTempMax,
+        seuilTempMin: capteur.seuilTempMin
+      });
+    }
+    return data;
+  };
+
+  const resoudreAlerte = (alerteId, action = '', commentaire = '') => {
+    setAlertesActives(prev => prev.filter(a => a.id !== alerteId));
+    setHistoriqueAlertes(prev => prev.map(a =>
+      a.id === alerteId ? {
+        ...a,
+        resolu: true,
+        resolutionDate: new Date(),
+        actionPrise: action,
+        commentaire: commentaire
+      } : a
+    ));
+    setShowModal(false);
+    setSelectedAlerte(null);
+    setFormData({});
+  };
+
+  const ajouterEntreprise = () => {
+    if (!formData.nom || !formData.wilaya || !formData.adresse || !formData.telephone || !formData.email || !formData.responsable) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const newEntreprise = {
+      id: `E${entreprises.length + 1}`,
+      nom: formData.nom,
+      wilaya: formData.wilaya,
+      adresse: formData.adresse,
+      telephone: formData.telephone,
+      email: formData.email,
+      responsable: formData.responsable,
+      capteurs: [],
+      actif: true,
+      derniereConnexion: new Date()
+    };
+    setEntreprises([...entreprises, newEntreprise]);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Entreprise ajoutée avec succès !');
+  };
+
+  const ajouterCapteur = () => {
+    if (!formData.entrepriseId || !formData.nomCapteur || !formData.zone || !formData.aliment) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const entreprise = entreprises.find(e => e.id === formData.entrepriseId);
+    if (!entreprise) return;
+
+    const aliment = aliments.find(a => a.nom === formData.aliment);
+
+    const newCapteur = {
+      id: `C${entreprise.id}-${entreprise.capteurs.length + 1}`,
+      nom: formData.nomCapteur,
+      zone: formData.zone,
+      temperature: 5,
+      humidite: 50,
+      aliment: formData.aliment,
+      seuilTempMin: aliment?.seuilTempMin || 2,
+      seuilTempMax: aliment?.seuilTempMax || 8,
+      seuilHumMin: aliment?.seuilHumMin || 40,
+      seuilHumMax: aliment?.seuilHumMax || 70,
+      actif: true,
+      derniereMAJ: new Date(),
+      batterie: 100,
+      historique: []
+    };
+
+    const updatedEntreprises = entreprises.map(e => {
+      if (e.id === formData.entrepriseId) {
+        return { ...e, capteurs: [...e.capteurs, newCapteur] };
+      }
+      return e;
+    });
+
+    setEntreprises(updatedEntreprises);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Capteur ajouté avec succès !');
+  };
+
+  const ajouterAliment = () => {
+    if (!formData.nomAliment || !formData.seuilTempMin || !formData.seuilTempMax || !formData.seuilHumMin || !formData.seuilHumMax) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const newAliment = {
+      id: aliments.length + 1,
+      nom: formData.nomAliment,
+      seuilTempMin: parseFloat(formData.seuilTempMin),
+      seuilTempMax: parseFloat(formData.seuilTempMax),
+      seuilHumMin: parseFloat(formData.seuilHumMin),
+      seuilHumMax: parseFloat(formData.seuilHumMax),
+      color: `bg-${['blue', 'red', 'green', 'purple', 'pink', 'orange', 'cyan', 'indigo'][Math.floor(Math.random() * 8)]}-500`,
+      icon: '📦'
+    };
+    setAliments([...aliments, newAliment]);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Aliment ajouté avec succès !');
+  };
+
+  const modifierEntreprise = (entreprise) => {
+    setFormData({
+      id: entreprise.id,
+      nom: entreprise.nom,
+      wilaya: entreprise.wilaya,
+      adresse: entreprise.adresse,
+      telephone: entreprise.telephone,
+      email: entreprise.email,
+      responsable: entreprise.responsable
+    });
+    setModalType('editEntreprise');
+    setShowModal(true);
+  };
+
+  const sauvegarderEntreprise = () => {
+    if (!formData.nom || !formData.wilaya || !formData.adresse || !formData.telephone || !formData.email || !formData.responsable) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const updatedEntreprises = entreprises.map(e => {
+      if (e.id === formData.id) {
+        return {
+          ...e,
+          nom: formData.nom,
+          wilaya: formData.wilaya,
+          adresse: formData.adresse,
+          telephone: formData.telephone,
+          email: formData.email,
+          responsable: formData.responsable
+        };
+      }
+      return e;
+    });
+
+    setEntreprises(updatedEntreprises);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Entreprise modifiée avec succès !');
+  };
+
+  const modifierCapteur = (entrepriseId, capteur) => {
+    setFormData({
+      id: capteur.id,
+      entrepriseId: entrepriseId,
+      nomCapteur: capteur.nom,
+      zone: capteur.zone,
+      aliment: capteur.aliment
+    });
+    setModalType('editCapteur');
+    setShowModal(true);
+  };
+
+  const sauvegarderCapteur = () => {
+    if (!formData.entrepriseId || !formData.nomCapteur || !formData.zone || !formData.aliment) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const aliment = aliments.find(a => a.nom === formData.aliment);
+
+    const updatedEntreprises = entreprises.map(e => {
+      if (e.id === formData.entrepriseId) {
+        return {
+          ...e,
+          capteurs: e.capteurs.map(c => {
+            if (c.id === formData.id) {
+              return {
+                ...c,
+                nom: formData.nomCapteur,
+                zone: formData.zone,
+                aliment: formData.aliment,
+                seuilTempMin: aliment?.seuilTempMin || c.seuilTempMin,
+                seuilTempMax: aliment?.seuilTempMax || c.seuilTempMax,
+                seuilHumMin: aliment?.seuilHumMin || c.seuilHumMin,
+                seuilHumMax: aliment?.seuilHumMax || c.seuilHumMax
+              };
+            }
+            return c;
+          })
+        };
+      }
+      return e;
+    });
+
+    setEntreprises(updatedEntreprises);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Capteur modifié avec succès !');
+  };
+
+  const modifierAliment = (aliment) => {
+    setFormData({
+      id: aliment.id,
+      nomAliment: aliment.nom,
+      seuilTempMin: aliment.seuilTempMin,
+      seuilTempMax: aliment.seuilTempMax,
+      seuilHumMin: aliment.seuilHumMin,
+      seuilHumMax: aliment.seuilHumMax
+    });
+    setModalType('editAliment');
+    setShowModal(true);
+  };
+
+  const sauvegarderAliment = () => {
+    if (!formData.nomAliment || !formData.seuilTempMin || !formData.seuilTempMax || !formData.seuilHumMin || !formData.seuilHumMax) {
+      alert('Veuillez remplir tous les champs obligatoires');
+      return;
+    }
+
+    const updatedAliments = aliments.map(a => {
+      if (a.id === formData.id) {
+        return {
+          ...a,
+          nom: formData.nomAliment,
+          seuilTempMin: parseFloat(formData.seuilTempMin),
+          seuilTempMax: parseFloat(formData.seuilTempMax),
+          seuilHumMin: parseFloat(formData.seuilHumMin),
+          seuilHumMax: parseFloat(formData.seuilHumMax)
+        };
+      }
+      return a;
+    });
+
+    setAliments(updatedAliments);
+    setShowModal(false);
+    setFormData({});
+    alert('✓ Aliment modifié avec succès !');
+  };
+
+  const supprimerEntreprise = (id) => {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette entreprise ?')) {
+      setEntreprises(entreprises.filter(e => e.id !== id));
+    }
+  };
+
+  const supprimerCapteur = (entrepriseId, capteurId) => {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer ce capteur ?')) {
+      setEntreprises(entreprises.map(e => {
+        if (e.id === entrepriseId) {
+          return { ...e, capteurs: e.capteurs.filter(c => c.id !== capteurId) };
+        }
+        return e;
+      }));
+    }
+  };
+
+  const supprimerAliment = (id) => {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer cet aliment ?')) {
+      setAliments(aliments.filter(a => a.id !== id));
+    }
+  };
+
+  const exportData = () => {
+    const data = {
+      entreprises,
+      alertesActives,
+      historiqueAlertes,
+      dateExport: new Date().toISOString()
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sensortrack-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+  };
+
+  const getStatistiques = () => {
+    const totalCapteurs = entreprises.reduce((sum, e) => sum + e.capteurs.length, 0);
+    const capteursActifs = entreprises.reduce((sum, e) => sum + e.capteurs.filter(c => c.actif).length, 0);
+    const alertesCritiques = alertesActives.filter(a => a.severite === 'Critique').length;
+
+    return { totalCapteurs, capteursActifs, alertesCritiques };
+  };
+
+  const filteredHistorique = historiqueAlertes.filter(alerte => {
+    const matchSearch = alerte.entreprise.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      alerte.capteur.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      alerte.type.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchSeverite = filterSeverite === 'Tous' || alerte.severite === filterSeverite;
+    const matchType = filterType === 'Tous' || alerte.type === filterType;
+
+    let matchDate = true;
+    if (dateDebut && dateFin) {
+      const alerteDate = new Date(alerte.date);
+      matchDate = alerteDate >= new Date(dateDebut) && alerteDate <= new Date(dateFin);
+    }
+
+    return matchSearch && matchSeverite && matchType && matchDate;
+  });
+  const renderDashboard = () => {
+    const stats = getStatistiques();
+
+    return (
+      <div className="space-y-6">
+        <div className="bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-600 rounded-2xl p-8 text-white shadow-2xl">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="bg-white/20 backdrop-blur-sm p-4 rounded-xl">
+              <Thermometer size={40} />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold mb-2">Food Safety Monitor</h1>
+              <p className="text-emerald-50 text-lg">Surveillance en temps réel - Réseau national algérien</p>
+            </div>
+          </div>
+          <div className="flex gap-6 mt-6">
+            <div className="bg-white/10 backdrop-blur-sm px-6 py-3 rounded-xl">
+              <span className="text-emerald-100 text-sm">Dernière mise à jour</span>
+              <p className="font-semibold text-lg">{new Date().toLocaleTimeString('fr-DZ')}</p>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm px-6 py-3 rounded-xl">
+              <span className="text-emerald-100 text-sm">Statut système</span>
+              <p className="font-semibold text-lg flex items-center gap-2">
+                <span className="w-2 h-2 bg-green-300 rounded-full animate-pulse"></span>
+                Opérationnel
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-blue-100 text-sm font-medium mb-1">Entreprises</p>
+                <p className="text-4xl font-bold">{entreprises.filter(e => e.actif).length}</p>
+                <p className="text-blue-100 text-xs mt-1">Points de vente actifs</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl">
+                <Building2 size={32} />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-purple-100 text-sm font-medium mb-1">Capteurs</p>
+                <p className="text-4xl font-bold">{stats.capteursActifs}</p>
+                <p className="text-purple-100 text-xs mt-1">sur {stats.totalCapteurs} capteurs</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl">
+                <Cpu size={32} />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-rose-500 to-rose-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-rose-100 text-sm font-medium mb-1">Alertes Actives</p>
+                <p className="text-4xl font-bold">{alertesActives.length}</p>
+                <p className="text-rose-100 text-xs mt-1">{stats.alertesCritiques} critiques</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl">
+                <AlertTriangle size={32} />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl shadow-lg p-6 text-white transform hover:scale-105 transition-transform">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-amber-100 text-sm font-medium mb-1">Historique</p>
+                <p className="text-4xl font-bold">{historiqueAlertes.length}</p>
+                <p className="text-amber-100 text-xs mt-1">Total des alertes</p>
+              </div>
+              <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl">
+                <History size={32} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+          {entreprises.map(entreprise => (
+            <div key={entreprise.id} className={`rounded-2xl shadow-lg hover:shadow-2xl transition-all p-6 border ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
+              <div className="flex items-center justify-between mb-5">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="bg-gradient-to-br from-emerald-400 to-teal-500 p-2 rounded-lg">
+                      <MapPin className="text-white" size={20} />
+                    </div>
+                    <h3 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{entreprise.nom}</h3>
+                  </div>
+                  <p className={`text-sm ml-11 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{entreprise.wilaya}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedEntreprise(entreprise);
+                    setPage('details');
+                  }}
+                  className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-lg hover:from-emerald-600 hover:to-teal-700 shadow-md transition-all"
+                >
+                  Voir
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div className="bg-gradient-to-br from-blue-50 to-cyan-50 p-3 rounded-xl">
+                  <p className="text-xs text-gray-600 mb-1">Capteurs totaux</p>
+                  <p className="text-2xl font-bold text-blue-600">{entreprise.capteurs.length}</p>
+                </div>
+                <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-3 rounded-xl">
+                  <p className="text-xs text-gray-600 mb-1">Capteurs actifs</p>
+                  <p className="text-2xl font-bold text-emerald-600">{entreprise.capteurs.filter(c => c.actif).length}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {entreprise.capteurs.slice(0, 3).map(capteur => {
+                  const tempAlert = capteur.temperature < capteur.seuilTempMin ||
+                    capteur.temperature > capteur.seuilTempMax;
+                  const humAlert = capteur.humidite < capteur.seuilHumMin ||
+                    capteur.humidite > capteur.seuilHumMax;
+                  const hasAlert = tempAlert || humAlert;
+
+                  return (
+                    <div
+                      key={capteur.id}
+                      className={`p-4 rounded-xl transition-all ${!capteur.actif ? (darkMode ? 'bg-gray-700 border-2 border-gray-600' : 'bg-gray-100 border-2 border-gray-300') :
+                          hasAlert ? 'bg-gradient-to-r from-rose-50 to-red-50 border-2 border-rose-400' :
+                            (darkMode ? 'bg-gray-700 border-2 border-gray-600' : 'bg-gradient-to-br from-gray-50 to-slate-50 border-2 border-gray-200')
+                        }`}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex-1">
+                          <p className={`font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{capteur.nom}</p>
+                          <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{capteur.zone} • {capteur.aliment}</p>
+                        </div>
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${capteur.actif ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'
+                          }`}>
+                          {capteur.actif ? '● Actif' : '○ Inactif'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className={`p-1.5 rounded-lg ${tempAlert ? 'bg-rose-100' : 'bg-blue-100'}`}>
+                            <Thermometer className={tempAlert ? 'text-rose-600' : 'text-blue-600'} size={16} />
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500">Temp</p>
+                            <p className={`text-sm font-bold ${tempAlert ? 'text-rose-600' : 'text-gray-800'}`}>
+                              {capteur.temperature}°C
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className={`p-1.5 rounded-lg ${humAlert ? 'bg-rose-100' : 'bg-cyan-100'}`}>
+                            <Droplets className={humAlert ? 'text-rose-600' : 'text-cyan-600'} size={16} />
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500">Hum</p>
+                            <p className={`text-sm font-bold ${humAlert ? 'text-rose-600' : 'text-gray-800'}`}>
+                              {capteur.humidite}%
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 rounded-lg bg-amber-100">
+                            <span className="text-amber-600 text-xs">🔋</span>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500">Bat</p>
+                            <p className="text-sm font-bold text-gray-800">{capteur.batterie.toFixed(0)}%</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {entreprise.capteurs.length > 3 && (
+                  <button
+                    onClick={() => {
+                      setSelectedEntreprise(entreprise);
+                      setPage('details');
+                    }}
+                    className="w-full text-sm text-emerald-600 hover:text-emerald-700 font-semibold py-2 hover:bg-emerald-50 rounded-lg transition-all"
+                  >
+                    + Voir tous les {entreprise.capteurs.length} capteurs
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderDetails = () => {
+    if (!selectedEntreprise) return null;
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between bg-white rounded-2xl shadow-lg p-6">
+          <button
+            onClick={() => setPage('dashboard')}
+            className="px-5 py-3 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-xl hover:from-gray-700 hover:to-gray-800 flex items-center gap-2 shadow-md transition-all"
+          >
+            <Home size={20} /> Retour
+          </button>
+          <div className="text-center">
+            <h2 className="text-3xl font-bold text-gray-800">{selectedEntreprise.nom}</h2>
+            <p className="text-gray-600 mt-1">{selectedEntreprise.wilaya}</p>
+          </div>
+          <button
+            onClick={exportData}
+            className="px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:from-emerald-600 hover:to-teal-700 flex items-center gap-2 shadow-md transition-all"
+          >
+            <Download size={20} /> Exporter
+          </button>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-lg p-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <Building2 className="text-emerald-600" size={24} />
+            Informations de l'entreprise
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Adresse</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.adresse}</p>
+            </div>
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Téléphone</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.telephone}</p>
+            </div>
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Email</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.email}</p>
+            </div>
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Responsable</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.responsable}</p>
+            </div>
+            <div className="bg-gradient-to-br from-rose-50 to-red-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Nombre de capteurs</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.capteurs.length}</p>
+            </div>
+            <div className="bg-gradient-to-br from-indigo-50 to-blue-50 p-4 rounded-xl">
+              <p className="text-sm text-gray-600 mb-1">Dernière connexion</p>
+              <p className="font-semibold text-gray-800">{selectedEntreprise.derniereConnexion.toLocaleString('fr-DZ')}</p>
+            </div>
+          </div>
+        </div>
+
+        {selectedEntreprise.capteurs.map(capteur => (
+          <div key={capteur.id} className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-2xl font-bold text-gray-800">{capteur.nom}</h3>
+                <p className="text-gray-600 mt-1">{capteur.zone} • {capteur.aliment}</p>
+              </div>
+              <span className={`px-4 py-2 rounded-xl text-sm font-semibold ${capteur.actif ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                }`}>
+                {capteur.actif ? '● Actif' : '○ Inactif'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+              <div className="bg-gradient-to-br from-blue-500 to-cyan-600 p-5 rounded-xl text-white shadow-md">
+                <p className="text-blue-100 text-sm mb-1">Température</p>
+                <p className="text-3xl font-bold">{capteur.temperature}°C</p>
+                <p className="text-blue-100 text-xs mt-2">Il y a {Math.floor((new Date() - capteur.derniereMAJ) / 1000)}s</p>
+              </div>
+              <div className="bg-gradient-to-br from-cyan-500 to-teal-600 p-5 rounded-xl text-white shadow-md">
+                <p className="text-cyan-100 text-sm mb-1">Humidité</p>
+                <p className="text-3xl font-bold">{capteur.humidite}%</p>
+                <p className="text-cyan-100 text-xs mt-2">Actuelle</p>
+              </div>
+              <div className="bg-gradient-to-br from-orange-500 to-amber-600 p-5 rounded-xl text-white shadow-md">
+                <p className="text-orange-100 text-sm mb-1">Seuil Temp</p>
+                <p className="text-lg font-bold">
+                  {capteur.seuilTempMin}°C<br />{capteur.seuilTempMax}°C
+                </p>
+              </div>
+              <div className="bg-gradient-to-br from-purple-500 to-pink-600 p-5 rounded-xl text-white shadow-md">
+                <p className="text-purple-100 text-sm mb-1">Seuil Hum</p>
+                <p className="text-lg font-bold">
+                  {capteur.seuilHumMin}%<br />{capteur.seuilHumMax}%
+                </p>
+              </div>
+              <div className="bg-gradient-to-br from-yellow-500 to-orange-600 p-5 rounded-xl text-white shadow-md">
+                <p className="text-yellow-100 text-sm mb-1">Batterie</p>
+                <p className="text-3xl font-bold">{capteur.batterie.toFixed(0)}%</p>
+                <p className="text-yellow-100 text-xs mt-2">Charge</p>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-gray-50 to-slate-50 p-6 rounded-xl border-2 border-gray-200">
+              <h4 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <Activity className="text-emerald-600" size={20} />
+                Évolution des mesures en temps réel
+              </h4>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={generateChartData(capteur)}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="time" stroke="#6b7280" />
+                  <YAxis stroke="#6b7280" />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#fff',
+                      border: '2px solid #10b981',
+                      borderRadius: '12px',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                    }}
+                  />
+                  <Legend />
+                  <Line type="monotone" dataKey="température" stroke="#3b82f6" strokeWidth={3} name="Température (°C)" dot={{ fill: '#3b82f6', r: 4 }} />
+                  <Line type="monotone" dataKey="humidité" stroke="#10b981" strokeWidth={3} name="Humidité (%)" dot={{ fill: '#10b981', r: 4 }} />
+                  <Line type="monotone" dataKey="seuilTempMax" stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} name="Seuil Max" />
+                  <Line type="monotone" dataKey="seuilTempMin" stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} name="Seuil Min" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const renderAlertes = () => (
+    <div className="space-y-6">
+      <div className="bg-gradient-to-br from-rose-500 via-red-600 to-pink-600 rounded-2xl p-8 text-white shadow-2xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="bg-white/20 backdrop-blur-sm p-4 rounded-xl">
+              <Bell size={40} />
+            </div>
+            <div>
+              <h2 className="text-3xl font-bold">Alertes Actives</h2>
+              <p className="text-rose-100 text-lg mt-1">{alertesActives.length} alerte(s) nécessitant une attention</p>
+            </div>
+          </div>
+          <button
+            onClick={exportData}
+            className="px-5 py-3 bg-white text-rose-600 rounded-xl hover:bg-rose-50 flex items-center gap-2 shadow-lg transition-all font-semibold"
+          >
+            <Download size={20} /> Exporter
+          </button>
+        </div>
+      </div>
+
+      {alertesActives.length === 0 ? (
+        <div className="bg-white rounded-2xl shadow-lg p-16 text-center">
+          <div className="bg-gradient-to-br from-emerald-100 to-teal-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="text-emerald-600" size={48} />
+          </div>
+          <h3 className="text-2xl font-bold text-gray-800 mb-2">Tout est en ordre !</h3>
+          <p className="text-gray-500 text-lg">Aucune alerte active - Tous les systèmes fonctionnent normalement</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {alertesActives.map(alerte => {
+            const severiteStyle = {
+              'Critique': 'from-red-600 to-rose-700 border-red-500',
+              'Élevée': 'from-orange-500 to-amber-600 border-orange-400',
+              'Moyenne': 'from-yellow-500 to-amber-500 border-yellow-400',
+              'Faible': 'from-blue-500 to-cyan-600 border-blue-400'
+            };
+
+            return (
+              <div key={alerte.id} className={`bg-gradient-to-r ${severiteStyle[alerte.severite]} rounded-2xl shadow-xl p-6 text-white border-l-8`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl">
+                        <AlertTriangle size={28} />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold">{alerte.type}</h3>
+                        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white/30 backdrop-blur-sm mt-1">
+                          {alerte.severite}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+                      <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                        <p className="text-white/70 text-xs mb-1">Entreprise</p>
+                        <p className="font-bold">{alerte.entreprise}</p>
+                      </div>
+                      <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                        <p className="text-white/70 text-xs mb-1">Capteur</p>
+                        <p className="font-bold">{alerte.capteur}</p>
+                      </div>
+                      <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                        <p className="text-white/70 text-xs mb-1">Zone</p>
+                        <p className="font-bold">{alerte.zone}</p>
+                      </div>
+                      <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                        <p className="text-white/70 text-xs mb-1">Aliment</p>
+                        <p className="font-bold">{alerte.aliment}</p>
+                      </div>
+                      <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
+                        <p className="text-white/70 text-xs mb-1">Valeur / Seuil</p>
+                        <p className="font-bold text-lg">{alerte.valeur} / {alerte.seuil}</p>
+                      </div>
+                    </div>
+                    <p className="text-white/80 text-sm">
+                      🕐 Déclenchée le {alerte.date.toLocaleString('fr-DZ')} • Il y a {Math.floor((new Date() - alerte.date) / 60000)} minutes
+                    </p>
+                  </div>
+                  <div className="ml-6 flex flex-col gap-3">
+                    <button
+                      onClick={() => {
+                        setSelectedAlerte(alerte);
+                        setModalType('resolve');
+                        setShowModal(true);
+                      }}
+                      className="px-5 py-3 bg-white text-emerald-600 rounded-xl hover:bg-emerald-50 font-semibold shadow-lg transition-all whitespace-nowrap"
+                    >
+                      ✓ Résoudre
+                    </button>
+                    <button
+                      onClick={() => {
+                        const ent = entreprises.find(e => e.nom === alerte.entreprise);
+                        if (ent) {
+                          setSelectedEntreprise(ent);
+                          setPage('details');
+                        }
+                      }}
+                      className="px-5 py-3 bg-white/20 backdrop-blur-sm hover:bg-white/30 rounded-xl font-semibold transition-all whitespace-nowrap"
+                    >
+                      → Détails
+                    </button>
+                  </div>
+                </div>
+
+                {alerte.historiqueValeurs && (
+                  <div className="bg-white/10 backdrop-blur-sm p-4 rounded-xl mt-4">
+                    <h4 className="font-bold mb-3">Évolution de l'alerte</h4>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <LineChart data={alerte.historiqueValeurs}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#ffffff30" />
+                        <XAxis dataKey="time" stroke="#fff" />
+                        <YAxis stroke="#fff" />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#1f2937',
+                            border: '2px solid #fff',
+                            borderRadius: '8px'
+                          }}
+                        />
+                        <Legend />
+                        <Line type="monotone" dataKey="valeur" stroke="#fef3c7" strokeWidth={3} name="Valeur mesurée" />
+                        <Line type="monotone" dataKey="seuil" stroke="#fca5a5" strokeDasharray="5 5" strokeWidth={2} name="Seuil" />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderHistorique = () => (
+    <div className="space-y-6">
+      <div className="bg-gradient-to-br from-amber-500 via-orange-600 to-yellow-600 rounded-2xl p-8 text-white shadow-2xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="bg-white/20 backdrop-blur-sm p-4 rounded-xl">
+              <History size={40} />
+            </div>
+            <div>
+              <h2 className="text-3xl font-bold">Historique des Alertes</h2>
+              <p className="text-amber-100 text-lg mt-1">{historiqueAlertes.length} alertes enregistrées dans le système</p>
+            </div>
+          </div>
+          <button
+            onClick={exportData}
+            className="px-5 py-3 bg-white text-amber-600 rounded-xl hover:bg-amber-50 flex items-center gap-2 shadow-lg transition-all font-semibold"
+          >
+            <Download size={20} /> Exporter CSV
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="relative">
+            <Search className="absolute left-4 top-3.5 text-gray-400" size={20} />
+            <input
+              type="text"
+              placeholder="Rechercher..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            />
+          </div>
+
+          <select
+            value={filterSeverite}
+            onChange={(e) => setFilterSeverite(e.target.value)}
+            className="px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-medium"
+          >
+            <option value="Tous">Toutes les sévérités</option>
+            <option value="Critique">Critique</option>
+            <option value="Élevée">Élevée</option>
+            <option value="Moyenne">Moyenne</option>
+            <option value="Faible">Faible</option>
+          </select>
+
+          <select
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value)}
+            className="px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-medium"
+          >
+            <option value="Tous">Tous les types</option>
+            <option value="Température élevée">Température élevée</option>
+            <option value="Température basse">Température basse</option>
+            <option value="Humidité élevée">Humidité élevée</option>
+            <option value="Humidité basse">Humidité basse</option>
+            <option value="Batterie faible">Batterie faible</option>
+            <option value="Capteur hors ligne">Capteur hors ligne</option>
+          </select>
+
+          <div className="flex gap-2">
+            <input
+              type="date"
+              value={dateDebut}
+              onChange={(e) => setDateDebut(e.target.value)}
+              className="flex-1 px-3 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            />
+            <input
+              type="date"
+              value={dateFin}
+              onChange={(e) => setDateFin(e.target.value)}
+              className="flex-1 px-3 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-sm text-gray-600 font-medium">
+            📊 {filteredHistorique.length} alerte(s) trouvée(s)
+          </p>
+          {(searchTerm || filterSeverite !== 'Tous' || filterType !== 'Tous' || dateDebut || dateFin) && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setFilterSeverite('Tous');
+                setFilterType('Tous');
+                setDateDebut('');
+                setDateFin('');
+              }}
+              className="text-sm text-emerald-600 hover:text-emerald-700 flex items-center gap-1 font-semibold hover:bg-emerald-50 px-3 py-2 rounded-lg transition-all"
+            >
+              <X size={16} /> Réinitialiser
+            </button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white">
+              <tr>
+                <th className="px-4 py-4 text-left text-sm font-bold rounded-tl-xl">Date & Heure</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Entreprise</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Capteur / Zone</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Type</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Sévérité</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Aliment</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Valeur/Seuil</th>
+                <th className="px-4 py-4 text-left text-sm font-bold">Statut</th>
+                <th className="px-4 py-4 text-left text-sm font-bold rounded-tr-xl">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200">
+              {filteredHistorique.map(alerte => (
+                <tr key={alerte.id} className="hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50 transition-all">
+                  <td className="px-4 py-4 text-sm text-gray-700">
+                    <div className="font-semibold">{alerte.date.toLocaleDateString('fr-DZ')}</div>
+                    <div className="text-xs text-gray-500">{alerte.date.toLocaleTimeString('fr-DZ')}</div>
+                  </td>
+                  <td className="px-4 py-4 text-sm font-medium text-gray-800">{alerte.entreprise}</td>
+                  <td className="px-4 py-4 text-sm">
+                    <div className="font-medium text-gray-800">{alerte.capteur}</div>
+                    <div className="text-xs text-gray-500">{alerte.zone}</div>
+                  </td>
+                  <td className="px-4 py-4 text-sm text-gray-700">{alerte.type}</td>
+                  <td className="px-4 py-4 text-sm">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${alerte.severite === 'Critique' ? 'bg-red-100 text-red-700' :
+                        alerte.severite === 'Élevée' ? 'bg-orange-100 text-orange-700' :
+                          alerte.severite === 'Moyenne' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-blue-100 text-blue-700'
+                      }`}>
+                      {alerte.severite}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 text-sm text-gray-700">{alerte.aliment}</td>
+                  <td className="px-4 py-4 text-sm font-bold text-rose-600">
+                    {alerte.valeur} / {alerte.seuil}
+                  </td>
+                  <td className="px-4 py-4 text-sm">
+                    <div className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${alerte.resolu
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-rose-100 text-rose-700'
+                      }`}>
+                      {alerte.resolu ? <CheckCircle size={12} /> : <AlertTriangle size={12} />}
+                      {alerte.resolu ? 'Résolu' : 'En cours'}
+                    </div>
+                    {alerte.resolu && alerte.resolutionDate && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {alerte.resolutionDate.toLocaleString('fr-DZ')}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-4 text-sm">
+                    <button
+                      onClick={() => {
+                        setSelectedAlerte(alerte);
+                        setModalType('view');
+                        setShowModal(true);
+                      }}
+                      className="text-emerald-600 hover:text-emerald-700 font-semibold hover:bg-emerald-50 px-3 py-1 rounded-lg transition-all"
+                    >
+                      Voir
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAdministration = () => (
+    <div className="space-y-6">
+      <div className="bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-600 rounded-2xl p-8 text-white shadow-2xl">
+        <div className="flex items-center gap-4">
+          <div className="bg-white/20 backdrop-blur-sm p-4 rounded-xl">
+            <Settings size={40} />
+          </div>
+          <div>
+            <h2 className="text-3xl font-bold">Administration Système</h2>
+            <p className="text-purple-100 text-lg mt-1">Gestion centralisée des entreprises, capteurs et aliments</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <div className="flex gap-2 mb-6 border-b-2 border-gray-200">
+          <button
+            onClick={() => setAdminTab('entreprises')}
+            className={`px-6 py-3 font-bold transition-all ${adminTab === 'entreprises'
+                ? 'text-emerald-600 border-b-4 border-emerald-600'
+                : 'text-gray-500 hover:text-gray-700'
+              }`}
+          >
+            <Building2 className="inline mr-2" size={20} />
+            Entreprises
+          </button>
+          <button
+            onClick={() => setAdminTab('capteurs')}
+            className={`px-6 py-3 font-bold transition-all ${adminTab === 'capteurs'
+                ? 'text-purple-600 border-b-4 border-purple-600'
+                : 'text-gray-500 hover:text-gray-700'
+              }`}
+          >
+            <Cpu className="inline mr-2" size={20} />
+            Capteurs
+          </button>
+          <button
+            onClick={() => setAdminTab('aliments')}
+            className={`px-6 py-3 font-bold transition-all ${adminTab === 'aliments'
+                ? 'text-orange-600 border-b-4 border-orange-600'
+                : 'text-gray-500 hover:text-gray-700'
+              }`}
+          >
+            <Package className="inline mr-2" size={20} />
+            Aliments
+          </button>
+          <button
+            onClick={() => setAdminTab('statistiques')}
+            className={`px-6 py-3 font-bold transition-all ${adminTab === 'statistiques'
+                ? 'text-blue-600 border-b-4 border-blue-600'
+                : 'text-gray-500 hover:text-gray-700'
+              }`}
+          >
+            <Activity className="inline mr-2" size={20} />
+            Statistiques
+          </button>
+        </div>
+
+        {adminTab === 'entreprises' && (
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-gray-800">Gestion des Entreprises</h3>
+              <button
+                onClick={() => {
+                  setFormData({ nom: '', wilaya: '', adresse: '', telephone: '', email: '', responsable: '' });
+                  setModalType('addEntreprise');
+                  setShowModal(true);
+                }}
+                className="px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:from-emerald-600 hover:to-teal-700 flex items-center gap-2 shadow-lg font-semibold"
+              >
+                <Plus size={20} /> Ajouter une entreprise
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {entreprises.map(ent => (
+                <div key={ent.id} className="bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-xl p-5 hover:shadow-lg transition-all">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="bg-gradient-to-br from-blue-500 to-cyan-600 p-2 rounded-lg">
+                          <Building2 className="text-white" size={20} />
+                        </div>
+                        <h4 className="font-bold text-gray-800 text-lg">{ent.nom}</h4>
+                      </div>
+                      <div className="ml-10 space-y-1 text-sm">
+                        <p className="text-gray-600"><span className="font-semibold">Wilaya:</span> {ent.wilaya}</p>
+                        <p className="text-gray-600"><span className="font-semibold">Capteurs:</span> {ent.capteurs.length}</p>
+                        <p className="text-gray-600"><span className="font-semibold">Email:</span> {ent.email}</p>
+                        <p className="text-gray-600"><span className="font-semibold">Tél:</span> {ent.telephone}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <button
+                        onClick={() => modifierEntreprise(ent)}
+                        className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-all"
+                        title="Modifier"
+                      >
+                        <Edit2 size={18} />
+                      </button>
+                      <button
+                        onClick={() => supprimerEntreprise(ent.id)}
+                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all"
+                        title="Supprimer"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedEntreprise(ent);
+                          setPage('details');
+                        }}
+                        className="p-2 text-emerald-600 hover:bg-emerald-100 rounded-lg transition-all"
+                        title="Voir détails"
+                      >
+                        <Activity size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {adminTab === 'capteurs' && (
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-gray-800">Gestion des Capteurs</h3>
+              <button
+                onClick={() => {
+                  setFormData({ entrepriseId: '', nomCapteur: '', zone: '', aliment: '' });
+                  setModalType('addCapteur');
+                  setShowModal(true);
+                }}
+                className="px-5 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-xl hover:from-purple-600 hover:to-pink-700 flex items-center gap-2 shadow-lg font-semibold"
+              >
+                <Plus size={20} /> Ajouter un capteur
+              </button>
+            </div>
+            <div className="space-y-4">
+              {entreprises.map(ent => (
+                <div key={ent.id} className="bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-5">
+                  <h4 className="font-bold text-gray-800 text-lg mb-4 flex items-center gap-2">
+                    <Building2 className="text-purple-600" size={20} />
+                    {ent.nom} - {ent.capteurs.length} capteur(s)
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {ent.capteurs.map(cap => (
+                      <div key={cap.id} className="bg-white border-2 border-gray-200 rounded-lg p-4 hover:shadow-md transition-all">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <p className="font-bold text-gray-800">{cap.nom}</p>
+                            <p className="text-xs text-gray-500 mt-1">{cap.zone}</p>
+                          </div>
+                          <div className="flex gap-1">
+                            <button
+                              onClick={() => modifierCapteur(ent.id, cap)}
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"
+                              title="Modifier"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              onClick={() => supprimerCapteur(ent.id, cap.id)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                              title="Supprimer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          <div className="bg-blue-50 p-2 rounded">
+                            <p className="text-gray-600 text-xs">Aliment</p>
+                            <p className="font-semibold text-gray-800">{cap.aliment}</p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="bg-orange-50 p-2 rounded">
+                              <p className="text-gray-600 text-xs">Temp</p>
+                              <p className="font-semibold text-gray-800 text-xs">{cap.seuilTempMin}°-{cap.seuilTempMax}°C</p>
+                            </div>
+                            <div className="bg-cyan-50 p-2 rounded">
+                              <p className="text-gray-600 text-xs">Hum</p>
+                              <p className="font-semibold text-gray-800 text-xs">{cap.seuilHumMin}-{cap.seuilHumMax}%</p>
+                            </div>
+                          </div>
+                          <div className={`px-2 py-1 rounded text-center text-xs font-semibold ${cap.actif ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'
+                            }`}>
+                            {cap.actif ? '● Actif' : '○ Inactif'}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {adminTab === 'aliments' && (
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-gray-800">Gestion des Aliments</h3>
+              <button
+                onClick={() => {
+                  setFormData({ nomAliment: '', seuilTempMin: '', seuilTempMax: '', seuilHumMin: '', seuilHumMax: '' });
+                  setModalType('addAliment');
+                  setShowModal(true);
+                }}
+                className="px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl hover:from-orange-600 hover:to-amber-700 flex items-center gap-2 shadow-lg font-semibold"
+              >
+                <Plus size={20} /> Ajouter un aliment
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {aliments.map(aliment => (
+                <div key={aliment.id} className="bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-200 rounded-xl p-5 hover:shadow-lg transition-all">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className={`${aliment.color} p-3 rounded-xl`}>
+                        <span className="text-white text-2xl">{aliment.icon}</span>
+                      </div>
+                      <h4 className="font-bold text-gray-800 text-lg">{aliment.nom}</h4>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => modifierAliment(aliment)}
+                        className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-all"
+                        title="Modifier"
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                      <button
+                        onClick={() => supprimerAliment(aliment.id)}
+                        className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all"
+                        title="Supprimer"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="bg-white p-3 rounded-lg">
+                      <p className="text-xs text-gray-600 mb-1">Seuils de Température</p>
+                      <div className="flex items-center gap-2">
+                        <Thermometer className="text-blue-600" size={18} />
+                        <p className="font-bold text-gray-800">{aliment.seuilTempMin}°C - {aliment.seuilTempMax}°C</p>
+                      </div>
+                    </div>
+                    <div className="bg-white p-3 rounded-lg">
+                      <p className="text-xs text-gray-600 mb-1">Seuils d'Humidité</p>
+                      <div className="flex items-center gap-2">
+                        <Droplets className="text-cyan-600" size={18} />
+                        <p className="font-bold text-gray-800">{aliment.seuilHumMin}% - {aliment.seuilHumMax}%</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {adminTab === 'statistiques' && (
+          <div>
+            <h3 className="text-2xl font-bold text-gray-800 mb-6">Statistiques Système</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <div className="p-6 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl text-white shadow-lg">
+                <p className="text-blue-100 text-sm mb-1">Total Entreprises</p>
+                <p className="text-4xl font-bold">{entreprises.length}</p>
+              </div>
+              <div className="p-6 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl text-white shadow-lg">
+                <p className="text-green-100 text-sm mb-1">Total Capteurs</p>
+                <p className="text-4xl font-bold">
+                  {entreprises.reduce((sum, e) => sum + e.capteurs.length, 0)}
+                </p>
+              </div>
+              <div className="p-6 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl text-white shadow-lg">
+                <p className="text-red-100 text-sm mb-1">Alertes 24h</p>
+                <p className="text-4xl font-bold">
+                  {historiqueAlertes.filter(a => (new Date() - a.date) < 86400000).length}
+                </p>
+              </div>
+              <div className="p-6 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl text-white shadow-lg">
+                <p className="text-purple-100 text-sm mb-1">Taux résolution</p>
+                <p className="text-4xl font-bold">
+                  {((historiqueAlertes.filter(a => a.resolu).length / historiqueAlertes.length) * 100).toFixed(0)}%
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-gray-50 to-slate-50 p-6 rounded-xl border-2 border-gray-200">
+              <h4 className="text-xl font-bold text-gray-800 mb-4">Configuration des Seuils par Aliment</h4>
+              <div className="space-y-3">
+                {aliments.map(item => (
+                  <div key={item.id} className="flex justify-between items-center p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all">
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl">{item.icon}</span>
+                      <span className="font-bold text-gray-800">{item.nom}</span>
+                    </div>
+                    <div className="text-sm flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <Thermometer className="text-blue-600" size={16} />
+                        <span className="font-bold text-blue-600">{item.seuilTempMin}°C - {item.seuilTempMax}°C</span>
+                      </div>
+                      <span className="text-gray-400">|</span>
+                      <div className="flex items-center gap-2">
+                        <Droplets className="text-cyan-600" size={16} />
+                        <span className="font-bold text-cyan-600">{item.seuilHumMin}% - {item.seuilHumMax}%</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderModal = () => {
+    if (!showModal) return null;
+
+    return (
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-gray-800">
+                {modalType === 'resolve' ? '✓ Résoudre l\'alerte' :
+                  modalType === 'view' ? '📄 Détails de l\'alerte' :
+                    modalType === 'addEntreprise' ? '🏢 Ajouter une entreprise' :
+                      modalType === 'editEntreprise' ? '✏️ Modifier une entreprise' :
+                        modalType === 'addCapteur' ? '📡 Ajouter un capteur' :
+                          modalType === 'editCapteur' ? '✏️ Modifier un capteur' :
+                            modalType === 'addAliment' ? '🍱 Ajouter un aliment' :
+                              '✏️ Modifier un aliment'}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowModal(false);
+                  setSelectedAlerte(null);
+                  setFormData({});
+                }}
+                className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 p-2 rounded-lg transition-all"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {modalType === 'resolve' && selectedAlerte && (
+              <div className="space-y-4">
+                <div className="p-4 bg-gradient-to-br from-rose-50 to-red-50 rounded-xl border-2 border-rose-200">
+                  <p className="text-sm text-gray-600 mb-1">Alerte</p>
+                  <p className="font-bold text-lg text-gray-800">{selectedAlerte.type} - {selectedAlerte.entreprise}</p>
+                  <p className="text-sm text-gray-600 mt-1">{selectedAlerte.capteur} ({selectedAlerte.zone})</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">
+                    Action prise *
+                  </label>
+                  <textarea
+                    value={formData.action || ''}
+                    onChange={(e) => setFormData({ ...formData, action: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    rows="3"
+                    placeholder="Ex: Remplacement du capteur défectueux, Ajustement de la température..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">
+                    Commentaire
+                  </label>
+                  <textarea
+                    value={formData.commentaire || ''}
+                    onChange={(e) => setFormData({ ...formData, commentaire: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    rows="2"
+                    placeholder="Commentaire additionnel..."
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={() => resoudreAlerte(selectedAlerte.id, formData.action, formData.commentaire)}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:from-emerald-600 hover:to-teal-700 font-semibold shadow-lg"
+                  >
+                    ✓ Marquer comme résolu
+                  </button>
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 font-semibold"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {modalType === 'view' && selectedAlerte && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-blue-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Entreprise</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.entreprise}</p>
+                  </div>
+                  <div className="bg-purple-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Capteur</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.capteur}</p>
+                  </div>
+                  <div className="bg-orange-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Zone</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.zone}</p>
+                  </div>
+                  <div className="bg-green-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Type</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.type}</p>
+                  </div>
+                  <div className="bg-rose-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Sévérité</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.severite}</p>
+                  </div>
+                  <div className="bg-amber-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Valeur / Seuil</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.valeur} / {selectedAlerte.seuil}</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-4 rounded-xl">
+                  <p className="text-xs text-gray-600 mb-1">Date de déclenchement</p>
+                  <p className="font-bold text-gray-800">{selectedAlerte.date.toLocaleString('fr-DZ')}</p>
+                </div>
+
+                {selectedAlerte.historiqueValeurs && (
+                  <div className="bg-gradient-to-br from-gray-50 to-slate-50 p-4 rounded-xl border-2 border-gray-200">
+                    <h4 className="font-bold text-gray-700 mb-4">Graphique - Évolution de l'alerte</h4>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <LineChart data={selectedAlerte.historiqueValeurs}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="time" />
+                        <YAxis />
+                        <Tooltip />
+                        <Legend />
+                        <Line type="monotone" dataKey="valeur" stroke="#ef4444" strokeWidth={3} name="Valeur mesurée" />
+                        <Line type="monotone" dataKey="seuil" stroke="#f59e0b" strokeDasharray="5 5" strokeWidth={2} name="Seuil" />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+
+                {selectedAlerte.actionPrise && (
+                  <div className="bg-emerald-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Action prise</p>
+                    <p className="font-bold text-gray-800">{selectedAlerte.actionPrise}</p>
+                  </div>
+                )}
+
+                {selectedAlerte.commentaire && (
+                  <div className="bg-blue-50 p-4 rounded-xl">
+                    <p className="text-xs text-gray-600 mb-1">Commentaire</p>
+                    <p className="text-gray-800">{selectedAlerte.commentaire}</p>
+                  </div>
+                )}
+
+                {selectedAlerte.resolu && (
+                  <div className="p-4 bg-green-50 rounded-xl border-2 border-green-200">
+                    <p className="text-sm text-gray-600 mb-1">Statut</p>
+                    <p className="font-bold text-green-700 flex items-center gap-2">
+                      <CheckCircle size={20} /> Alerte résolue
+                    </p>
+                    {selectedAlerte.resolutionDate && (
+                      <p className="text-sm text-gray-600 mt-1">
+                        Résolu le: {selectedAlerte.resolutionDate.toLocaleString('fr-DZ')}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => setShowModal(false)}
+                  className="w-full px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 font-semibold"
+                >
+                  Fermer
+                </button>
+              </div>
+            )}
+
+            {(modalType === 'addEntreprise' || modalType === 'editEntreprise') && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Nom de l'entreprise *</label>
+                  <input
+                    type="text"
+                    value={formData.nom || ''}
+                    onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ex: POS Alger Centre"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Wilaya *</label>
+                    <input
+                      type="text"
+                      value={formData.wilaya || ''}
+                      onChange={(e) => setFormData({ ...formData, wilaya: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      placeholder="Ex: Alger"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Téléphone *</label>
+                    <input
+                      type="text"
+                      value={formData.telephone || ''}
+                      onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      placeholder="Ex: 0555123456"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Adresse *</label>
+                  <input
+                    type="text"
+                    value={formData.adresse || ''}
+                    onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ex: 15 Rue Didouche Mourad"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Email *</label>
+                  <input
+                    type="email"
+                    value={formData.email || ''}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ex: contact@pos.dz"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Responsable *</label>
+                  <input
+                    type="text"
+                    value={formData.responsable || ''}
+                    onChange={(e) => setFormData({ ...formData, responsable: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Ex: Ahmed Benali"
+                  />
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={modalType === 'addEntreprise' ? ajouterEntreprise : sauvegarderEntreprise}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:from-emerald-600 hover:to-teal-700 font-semibold shadow-lg"
+                  >
+                    <Save className="inline mr-2" size={20} />
+                    {modalType === 'addEntreprise' ? 'Ajouter' : 'Sauvegarder'}
+                  </button>
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 font-semibold"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(modalType === 'addCapteur' || modalType === 'editCapteur') && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Entreprise *</label>
+                  <select
+                    value={formData.entrepriseId || ''}
+                    onChange={(e) => setFormData({ ...formData, entrepriseId: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    disabled={modalType === 'editCapteur'}
+                  >
+                    <option value="">Sélectionner une entreprise</option>
+                    {entreprises.map(ent => (
+                      <option key={ent.id} value={ent.id}>{ent.nom}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Nom du capteur *</label>
+                    <input
+                      type="text"
+                      value={formData.nomCapteur || ''}
+                      onChange={(e) => setFormData({ ...formData, nomCapteur: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      placeholder="Ex: Capteur 1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Zone *</label>
+                    <input
+                      type="text"
+                      value={formData.zone || ''}
+                      onChange={(e) => setFormData({ ...formData, zone: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      placeholder="Ex: Chambre Froide A"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Aliment surveillé *</label>
+                  <select
+                    value={formData.aliment || ''}
+                    onChange={(e) => setFormData({ ...formData, aliment: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="">Sélectionner un aliment</option>
+                    {aliments.map(aliment => (
+                      <option key={aliment.id} value={aliment.nom}>{aliment.nom}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={modalType === 'addCapteur' ? ajouterCapteur : sauvegarderCapteur}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-xl hover:from-purple-600 hover:to-pink-700 font-semibold shadow-lg"
+                  >
+                    <Save className="inline mr-2" size={20} />
+                    {modalType === 'addCapteur' ? 'Ajouter' : 'Sauvegarder'}
+                  </button>
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 font-semibold"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(modalType === 'addAliment' || modalType === 'editAliment') && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Nom de l'aliment *</label>
+                  <input
+                    type="text"
+                    value={formData.nomAliment || ''}
+                    onChange={(e) => setFormData({ ...formData, nomAliment: e.target.value })}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    placeholder="Ex: Légumes frais"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Température Min (°C) *</label>
+                    <input
+                      type="number"
+                      value={formData.seuilTempMin || ''}
+                      onChange={(e) => setFormData({ ...formData, seuilTempMin: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      placeholder="Ex: 2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Température Max (°C) *</label>
+                    <input
+                      type="number"
+                      value={formData.seuilTempMax || ''}
+                      onChange={(e) => setFormData({ ...formData, seuilTempMax: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      placeholder="Ex: 8"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Humidité Min (%) *</label>
+                    <input
+                      type="number"
+                      value={formData.seuilHumMin || ''}
+                      onChange={(e) => setFormData({ ...formData, seuilHumMin: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      placeholder="Ex: 40"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-2">Humidité Max (%) *</label>
+                    <input
+                      type="number"
+                      value={formData.seuilHumMax || ''}
+                      onChange={(e) => setFormData({ ...formData, seuilHumMax: e.target.value })}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      placeholder="Ex: 70"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <button
+                    onClick={modalType === 'addAliment' ? ajouterAliment : sauvegarderAliment}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-orange-500 to-amber-600 text-white rounded-xl hover:from-orange-600 hover:to-amber-700 font-semibold shadow-lg"
+                  >
+                    <Save className="inline mr-2" size={20} />
+                    {modalType === 'addAliment' ? 'Ajouter' : 'Sauvegarder'}
+                  </button>
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 font-semibold"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'bg-gray-900' : 'bg-gradient-to-br from-gray-50 via-blue-50 to-cyan-50'}`}>
+      <nav className={`shadow-xl border-b-4 border-emerald-500 sticky top-0 z-50 transition-colors duration-300 ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex items-center justify-between h-20">
+            <div className="flex items-center gap-3">
+              <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-3 rounded-xl shadow-lg">
+                <Database className="text-white" size={32} />
+              </div>
+              <div>
+                <span className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                  SensorTrack DZ
+                </span>
+                <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Système de surveillance alimentaire</p>
+              </div>
+            </div>
+            <div className="flex gap-2 items-center">
+              <button
+                onClick={() => setDarkMode(!darkMode)}
+                className={`p-3 rounded-xl transition-all ${darkMode
+                    ? 'bg-gray-700 text-yellow-400 hover:bg-gray-600'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                title={darkMode ? 'Mode Clair' : 'Mode Sombre'}
+              >
+                {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+              </button>
+              <button
+                onClick={() => setPage('dashboard')}
+                className={`px-5 py-3 rounded-xl flex items-center gap-2 font-semibold transition-all ${page === 'dashboard'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg'
+                    : darkMode
+                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                <Home size={20} /> Dashboard
+              </button>
+              <button
+                onClick={() => setPage('alertes')}
+                className={`px-5 py-3 rounded-xl flex items-center gap-2 font-semibold transition-all relative ${page === 'alertes'
+                    ? 'bg-gradient-to-r from-rose-500 to-red-600 text-white shadow-lg'
+                    : darkMode
+                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                <Bell size={20} /> Alertes
+                {alertesActives.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center font-bold shadow-lg animate-pulse">
+                    {alertesActives.length}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={() => setPage('historique')}
+                className={`px-5 py-3 rounded-xl flex items-center gap-2 font-semibold transition-all ${page === 'historique'
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg'
+                    : darkMode
+                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                <History size={20} /> Historique
+              </button>
+              <button
+                onClick={() => setPage('admin')}
+                className={`px-5 py-3 rounded-xl flex items-center gap-2 font-semibold transition-all ${page === 'admin'
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-600 text-white shadow-lg'
+                    : darkMode
+                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                <Settings size={20} /> Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        {page === 'dashboard' && renderDashboard()}
+        {page === 'details' && renderDetails()}
+        {page === 'alertes' && renderAlertes()}
+        {page === 'historique' && renderHistorique()}
+        {page === 'admin' && renderAdministration()}
+      </main>
+
+      {renderModal()}
+
+      <footer className={`border-t-2 border-emerald-500 mt-12 transition-colors duration-300 ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="flex items-center justify-between">
+            <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+              © 2024 SensorTrack DZ - Système distribué de surveillance alimentaire
+            </p>
+            <div className={`flex items-center gap-4 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+              <span className="flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                Système opérationnel
+              </span>
+              <span>|</span>
+              <span>{entreprises.length} entreprises</span>
+              <span>|</span>
+              <span>{entreprises.reduce((sum, e) => sum + e.capteurs.length, 0)} capteurs</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App; */
